@@ -2,6 +2,8 @@
 
 **Every Claude Code project you have, one name away.**
 
+![/go lists every project, then opens Alpha in a new tab, where Claude answers a first question about it](docs/demo.gif)
+
 omnidex keeps a short index of all your Claude Code projects and loads it into every
 session. Open Claude Code in any folder and ask "how does the export work in Alpha?":
 Claude finds Alpha in the index, reads its `CLAUDE.md` and answers, without asking you

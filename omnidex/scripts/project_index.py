@@ -49,7 +49,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "0.3.4"
+VERSION = "0.3.5"
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 CASE_INSENSITIVE = IS_WIN or IS_MAC
@@ -2550,6 +2550,7 @@ def cmd_hook(data_dir: Path) -> int:
     rest = prompt[m.end():]
     found = list(TOKEN_RX.finditer(rest))
     tokens = [x.group(1) if x.group(1) is not None else x.group(2) for x in found]
+    cfg = None
     try:
         cfg = load_config(data_dir)
         o, qi = parse_go(tokens)
@@ -2560,12 +2561,24 @@ def cmd_hook(data_dir: Path) -> int:
         text = res.get("text") or ""
     except Exception as exc:  # report it; a crash would let the prompt through to the model
         text = f"omnidex: {type(exc).__name__}: {exc}"
-    hook_block(text)
+    hook_block(text, data_dir, cfg)
     return 0
 
 
-def hook_block(text: str) -> None:
-    """Answer the prompt with `text`, shown to the user only; the model never sees it."""
+def hook_block(text: str, data_dir: Path | None = None, cfg: dict | None = None) -> None:
+    """Answer the prompt with `text`, shown to the user only; the model never sees it.
+
+    Claude Code puts its own "UserPromptSubmit operation blocked by hook:" line above the
+    text, which reads like an error, so the first line says what happened. (A hook can also
+    end the turn with "continue": false and a stopReason, which Claude Code frames more
+    mildly, but that text stays in the conversation and reaches the model with the next
+    message: the list of every profile's projects, and its tokens, would leak into it.)"""
+    try:
+        note = tx(ui_strings(cfg, data_dir)["go"], "hooknote") if data_dir else ""
+    except Exception:
+        note = ""
+    if note:
+        text = note + "\n" + text
     print(json.dumps({"decision": "block", "reason": text,
                       "hookSpecificOutput": {"hookEventName": "UserPromptSubmit",
                                              "suppressOriginalPrompt": True}},
@@ -2592,7 +2605,7 @@ def natural_switch(data_dir: Path, prompt: str) -> int:
         res = go_result(cfg, data_dir, o, str(row["n"]), m.group("task") or "", "hook")
     except Exception:  # never block an ordinary message because of an index problem
         return 0
-    hook_block(res.get("text") or "")
+    hook_block(res.get("text") or "", data_dir, cfg)
     return 0
 
 

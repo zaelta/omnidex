@@ -1,6 +1,6 @@
 {
   "name": "omnidex",
-  "version": "0.3.4",
+  "version": "0.3.5",
   "description": "An index of all your Claude Code projects, loaded in every session, so Claude finds a project by name without asking for its path. Adds /go and a ccd terminal command to open a project in its own session, under the right account.",
   "author": {
     "name": "zaelta",

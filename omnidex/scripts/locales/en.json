@@ -10,6 +10,7 @@
     "usage_go": "/go <name|number> [task]: opens it in a new tab, under the right profile · /go -l: with descriptions",
     "missing": "MISSING",
     "none": "No project matches '{q}'. Type {cmd} for the list.",
+    "hooknote": "omnidex answered this itself: no model, no tokens.",
     "many": "'{q}' matches more than one project:",
     "pick": "Pick one by number, e.g. {cmd} {n}",
     "gone": "{name} is no longer on disk: {path}",

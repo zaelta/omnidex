@@ -598,6 +598,9 @@ class HookTests(unittest.TestCase):
             self.assertIsNotNone(answer, prompt)
             self.assertEqual(answer["decision"], "block")
             self.assertTrue(answer["hookSpecificOutput"]["suppressOriginalPrompt"])
+            # Claude Code calls it "blocked"; the first line says that this was on purpose
+            self.assertTrue(answer["reason"].startswith("omnidex answered this itself"), prompt)
+            self.assertNotIn("continue", answer)  # a stopReason would reach the model
 
     def test_other_prompts_pass_through(self):
         for prompt in ("hello", "ccd proj", "ccd komutu nasıl çalışıyor?", "/gox proj",

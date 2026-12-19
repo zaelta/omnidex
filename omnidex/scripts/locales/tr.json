@@ -10,6 +10,7 @@
     "usage_go": "/go <ad|no> [görev]: projeyi yeni sekmede, doğru profille açar · /go -l: açıklamalarla",
     "missing": "KAYIP",
     "none": "'{q}' ile eşleşen proje yok. Liste için: {cmd}",
+    "hooknote": "Bunu omnidex kendisi cevapladı: model çalışmadı, token harcanmadı.",
     "many": "'{q}' birden çok projeyle eşleşiyor:",
     "pick": "Numarayla seçin, örneğin: {cmd} {n}",
     "gone": "{name} artık diskte yok: {path}",
