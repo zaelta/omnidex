@@ -1,0 +1,13 @@
+{
+  "name": "omnidex",
+  "version": "0.3.4",
+  "description": "An index of all your Claude Code projects, loaded in every session, so Claude finds a project by name without asking for its path. Adds /go and a ccd terminal command to open a project in its own session, under the right account.",
+  "author": {
+    "name": "zaelta",
+    "url": "https://github.com/zaelta"
+  },
+  "homepage": "https://github.com/zaelta/omnidex",
+  "repository": "https://github.com/zaelta/omnidex",
+  "license": "Apache-2.0",
+  "keywords": ["projects", "index", "claude-md", "multi-account", "launcher", "omnidex"]
+}

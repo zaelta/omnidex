@@ -1,0 +1,19 @@
+{
+  "name": "zaelta",
+  "owner": {
+    "name": "zaelta",
+    "url": "https://github.com/zaelta"
+  },
+  "metadata": {
+    "description": "Plugins by zaelta for Claude Code."
+  },
+  "description": "Plugins by zaelta for Claude Code.",
+  "plugins": [
+    {
+      "name": "omnidex",
+      "source": "./omnidex",
+      "description": "An index of all your Claude Code projects, loaded in every session. Adds /go and a ccd terminal command to open a project in its own session.",
+      "license": "Apache-2.0"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+_preview/
+__pycache__/
+*.pyc
+tests/_work/
+# the author's working notes, not part of the skill
+claude-project-index-skill-brief.md
+proje-indeksi-rapor.html
