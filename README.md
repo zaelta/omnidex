@@ -253,7 +253,12 @@ only by the scan, and no rule matches). `/omnidex:setup` can add a folder anyway
 omnidex reads your projects and never changes them: the first lines of `CLAUDE.md`, the
 README, and project files such as `.csproj` or `package.json`. From Claude Code's own
 folders it reads the project list, file dates, and auto-memory notes marked as project
-notes. It does not read your conversations.
+notes. To tell your accounts apart it reads each account's type and its account and
+organization IDs; it uses them while the command runs, never writes them anywhere, and
+never reads your e-mail address. For a folder missing from the project list it reads the
+first `cwd` value of a session file, and `/omnidex:doctor`, which setup also runs first,
+looks through the first few lines of recent session files for the line naming the account,
+to spot a folder used by several accounts. It does not read your conversations.
 
 It writes only the following, and asks before it touches your own files:
 
