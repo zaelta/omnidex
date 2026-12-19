@@ -73,6 +73,9 @@ All of it is one Python script that uses only the standard library and runs on y
 You need Claude Code and Python 3.9 or newer (`python` on Windows, `python3` on macOS and
 Linux). Nothing else.
 
+Tested on Windows 11. macOS and Linux are supported in the code but not yet tested on real
+machines (see *Status*).
+
 In Claude Code:
 
 ```
@@ -229,6 +232,10 @@ Each project gets one line, for example:
 
 The projects you used most recently come first. With a long list the index stays small:
 after the first 80 projects, the rest get a name and path only.
+
+As a rough guide, a full line is about 250 characters: 15 projects come to about 1,500
+tokens, 80 projects to about 6,000, a few percent of the context window. Name-and-path
+lines after that cost about 20 tokens each.
 
 ## Where projects come from
 
