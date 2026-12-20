@@ -9,5 +9,9 @@
   "homepage": "https://github.com/zaelta/omnidex",
   "repository": "https://github.com/zaelta/omnidex",
   "license": "Apache-2.0",
+  "icon": "./.claude-plugin/icon.png",
+  "documentationUrl": "https://github.com/zaelta/omnidex#readme",
+  "supportUrl": "https://github.com/zaelta/omnidex/issues",
+  "privacyPolicyUrl": "https://zaelinteractive.com/privacy.html",
   "keywords": ["projects", "index", "claude-md", "multi-account", "launcher", "omnidex"]
 }

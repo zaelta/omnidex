@@ -7,6 +7,23 @@ Claude Code account it belongs to.
 
 Full documentation, install steps and a demo: https://github.com/zaelta/omnidex
 
+## Install
+
+On Claude Code 2.1.275 or later, in one step:
+
+```
+/plugin install omnidex --marketplace zaelta/omnidex
+```
+
+On older versions:
+
+```
+/plugin marketplace add zaelta/omnidex
+/plugin install omnidex@zaelta
+```
+
+Then run `/omnidex:setup`.
+
 ## Commands
 
 | Command | What it does |
