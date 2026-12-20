@@ -9,7 +9,7 @@
     "usage": "ccd <ad|no> [görev]: Claude'u o projede aç · ccd -n …: yeni sekmede · ccd -l: açıklamalarla",
     "usage_go": "/go <ad|no> [görev]: projeyi yeni sekmede, doğru profille açar · /go -l: açıklamalarla",
     "missing": "KAYIP",
-    "none": "'{q}' ile eşleşen proje yok. Liste için: {cmd}",
+    "none": "'{q}' ile eşleşen proje yok. Liste için: {cmd}. Yeni bir projeyse önce Claude Code'da /omnidex:refresh çalıştırın.",
     "hooknote": "Bunu omnidex kendisi cevapladı: model çalışmadı, token harcanmadı.",
     "many": "'{q}' birden çok projeyle eşleşiyor:",
     "pick": "Numarayla seçin, örneğin: {cmd} {n}",

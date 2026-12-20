@@ -9,7 +9,7 @@
     "usage": "ccd <name|number> [task]: Claude in that project · ccd -n …: in a new tab · ccd -l: with descriptions",
     "usage_go": "/go <name|number> [task]: opens it in a new tab, under the right profile · /go -l: with descriptions",
     "missing": "MISSING",
-    "none": "No project matches '{q}'. Type {cmd} for the list.",
+    "none": "No project matches '{q}'. Type {cmd} for the list. If the project is new, run /omnidex:refresh in Claude Code first.",
     "hooknote": "omnidex answered this itself: no model, no tokens.",
     "many": "'{q}' matches more than one project:",
     "pick": "Pick one by number, e.g. {cmd} {n}",
