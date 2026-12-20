@@ -49,7 +49,7 @@ import webbrowser
 from datetime import datetime
 from pathlib import Path
 
-VERSION = "0.3.5"
+VERSION = "0.3.6"
 IS_WIN = os.name == "nt"
 IS_MAC = sys.platform == "darwin"
 CASE_INSENSITIVE = IS_WIN or IS_MAC
