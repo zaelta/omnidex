@@ -751,6 +751,9 @@ class HookTests(unittest.TestCase):
         self.save()
         self.popen, pi.subprocess.Popen = pi.subprocess.Popen, lambda *a, **k: None
         self.addCleanup(setattr, pi.subprocess, "Popen", self.popen)
+        # on macOS this starts a program too, which the line above has just switched off
+        self.langs, pi.system_langs = pi.system_langs, lambda: ["en-US"]
+        self.addCleanup(setattr, pi, "system_langs", self.langs)
 
     def save(self):
         (self.root / "config.json").write_text(json.dumps(self.cfg), encoding="utf-8")

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, macos-latest, ubuntu-24.04]  # Ubuntu 26.04 has no Python 3.9
         python: ["3.9", "3.14"]  # the oldest version the README promises, and a current one
     steps:
       - uses: actions/checkout@v7
@@ -25,4 +25,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
-      - run: python -m unittest discover -s tests -v
+      - shell: bash  # stops on a failure in front of the pipe as well
+        run: python -m unittest discover -s tests -v 2>&1 | tee tests.log
+      - name: Show what failed on the run's page
+        if: failure()
+        shell: bash
+        run: grep -E '^(FAIL|ERROR|[A-Za-z]*Error):' tests.log | head -8 | sed 's/^/::error::/' || true
