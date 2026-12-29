@@ -101,6 +101,20 @@ class Sandbox:
         shutil.rmtree(self.root, ignore_errors=True)
 
 
+# Runs the script and reports every file it opened and every folder it listed.
+AUDIT = """
+import json, runpy, sys
+seen = []
+sys.addaudithook(lambda event, args: seen.append(str(args[0]))
+                 if event in ("open", "os.scandir", "os.listdir") else None)
+sys.argv = sys.argv[1:]
+try:
+    runpy.run_path(sys.argv[0], run_name="__main__")
+except SystemExit:
+    pass
+print("\\nTOUCHED " + json.dumps(seen))
+"""
+
 OVERVIEW = "# {0}\n\n## Overview\n{0} is a made-up project used by the tests, nothing more.\n"
 
 
@@ -159,6 +173,74 @@ class RefreshTests(unittest.TestCase):
         self.sb.run("refresh", "--profile", "a")
         common = next(v for v in self.sb.state().values() if v["path"].endswith("/Common"))
         self.assertEqual(sorted(common["profiles"]), ["a", "b"])
+
+    def memory_note(self, project_dir, text):
+        d = self.sb.home / ".claude" / "projects" / pi.encode_project_dir(project_dir.as_posix())
+        (d / "memory").mkdir(parents=True, exist_ok=True)
+        (d / "memory" / "note.md").write_text(
+            f"---\nname: note\ndescription: {text}\ntype: project\n---\n", encoding="utf-8")
+
+    def test_memory_notes_are_not_used(self):
+        bare = self.sb.project("Bare", {"package.json": "{}"})  # no CLAUDE.md, no README
+        self.sb.save()
+        self.memory_note(bare, "Bare remembered-text from an auto-memory note")
+        self.sb.run("refresh")
+        self.assertIn("**Bare**", self.sb.index())
+        self.assertNotIn("remembered-text", self.sb.index())
+        info = next(v for v in self.sb.state().values() if v["path"].endswith("/Bare"))["info"]
+        self.assertEqual((info["description"], info["description_source"]), ("", ""))
+
+    def test_memory_text_of_an_older_version_is_dropped(self):
+        bare = self.sb.project("Bare", {"package.json": "{}"})
+        gone = self.sb.project("Gone", {"package.json": "{}"})
+        self.sb.save()
+        self.sb.run("refresh")
+        f = self.sb.data / "state.json"
+        state = json.loads(f.read_text(encoding="utf-8"))
+        for v in state["projects"].values():  # same fingerprint: only the source gives it away
+            if v["path"].endswith(("/Bare", "/Gone")):
+                v["info"].update(description="remembered-text", description_source="memory")
+        f.write_text(json.dumps(state), encoding="utf-8")
+        shutil.rmtree(gone)
+        self.sb.run("refresh")
+        self.assertTrue(bare.is_dir())
+        self.assertIn("MISSING since", self.sb.index())
+        self.assertNotIn("remembered-text", self.sb.index())
+        self.assertNotIn("remembered-text", f.read_text(encoding="utf-8"))
+
+    def test_sessions_and_memory_are_never_opened(self):
+        self.memory_note(self.alpha, "a note")
+        self.sb.session(self.alpha, 5)
+        lost = self.sb.proj / "Lost"  # has a session, but .claude.json does not list it
+        lost.mkdir()
+        (lost / "package.json").write_text("{}", encoding="utf-8")
+        self.sb.session(lost, 5).write_text(json.dumps({"cwd": lost.as_posix()}) + "\n",
+                                            encoding="utf-8")
+        (self.sb.home / ".claude" / "history.jsonl").write_text("{}\n", encoding="utf-8")
+        audit = self.sb.root / "audit.py"
+        audit.write_text(AUDIT, encoding="utf-8")
+        for args in (["refresh"], ["refresh", "--full"], ["doctor"], ["go"]):
+            r = subprocess.run([sys.executable, str(audit), str(SCRIPT), "--data-dir",
+                                str(self.sb.data), *args],
+                               capture_output=True, text=True, encoding="utf-8", env=self.sb.env)
+            self.assertIn("TOUCHED ", r.stdout, r.stderr)
+            text, touched = r.stdout.rsplit("TOUCHED ", 1)
+            touched = [p.replace("\\", "/") for p in json.loads(touched)]
+            self.assertTrue(any(p.endswith(".json") for p in touched), "the audit saw nothing")
+            for p in touched:
+                self.assertFalse(p.endswith(".jsonl") or "/memory" in p, f"{args}: {p}")
+            if args != ["go"]:
+                self.assertIn("1 session folders without a path", text)
+        self.assertNotIn("**Lost**", self.sb.index())
+
+    def test_readme_sample_output_is_not_the_stack(self):
+        self.sb.project("Sample", {"go.mod": "module x", "README.md":
+                                   "# Sample\n\nA made-up tool that prints lists of projects.\n\n"
+                                   "```\n[1] Invoicer  C#, WinForms\n```\n"})
+        self.sb.save()
+        self.sb.run("refresh")
+        line = next(l for l in self.sb.index().splitlines() if "**Sample**" in l)
+        self.assertNotIn("WinForms", line)
 
     def test_import_in_title_is_guarded(self):
         self.sb.project("Tricky", {"CLAUDE.md": "# @~/.ssh/id_rsa\n\n## Overview\nA project whose "
@@ -433,6 +515,16 @@ class InstallTests(unittest.TestCase):
                 self.assertIn(": OK", self.sb.run("lang-check", "--file", str(f)), f.name)
 
 
+    def test_extra_translation_key_is_only_a_note(self):
+        tr = json.loads((SCRIPT.parent / "locales" / "tr.json").read_text(encoding="utf-8"))
+        tr["html"]["src_memory"] = "left over from 0.3.6"
+        f = self.sb.root / "xx.json"
+        f.write_text(json.dumps(tr), encoding="utf-8")
+        out = self.sb.run("lang-check", "--file", str(f))
+        self.assertIn("src_memory: not in en.json (ignored)", out)
+        self.assertIn(": OK", out)
+
+
 class PackageTests(unittest.TestCase):
     """The plugin files that Claude Code reads."""
     PLUGIN = REPO / "omnidex"
@@ -505,13 +597,6 @@ class UnitTests(unittest.TestCase):
         self.assertEqual([r["name"] for r in pi.resolve(seq, "3")], ["Beta.Core"])
         self.assertEqual(pi.resolve(seq, "nothing"), [])
 
-    def test_switch_target_is_strict(self):
-        seq = rows("Alpha", "AlphaTools", "Beta.Core")
-        self.assertEqual(pi.switch_target(seq, "Alpha'ya")["name"], "Alpha")
-        self.assertEqual(pi.switch_target(seq, "alphaya")["name"], "Alpha")
-        self.assertIsNone(pi.switch_target(seq, "Alph'a"))   # two projects start with it
-        self.assertIsNone(pi.switch_target(seq, "main'e"))
-
     def test_translation_merge(self):
         base = {"a": "Hi {name}", "n": {"one": "{n} item", "other": "{n} items"}, "k": "Keep"}
         tr = {"a": "Selam {name}", "n": "{n} öge", "k": "Bad {oops}"}
@@ -549,11 +634,6 @@ class UnitTests(unittest.TestCase):
         for k in added:
             self.assertNotIn(k, env)
         self.assertIn("PATH", {k.upper() for k in env})
-
-    def test_quoted_frontmatter_value(self):
-        meta = pi.parse_frontmatter(["---", 'description: "the \\"best\\" tool"', "type: project", "---"])
-        self.assertEqual(meta["description"], 'the "best" tool')
-        self.assertEqual(meta["type"], "project")
 
     def test_powershell_quoting(self):
         self.assertEqual(pi.ps_quote("it's"), "'it''s'")
@@ -603,17 +683,13 @@ class HookTests(unittest.TestCase):
             self.assertNotIn("continue", answer)  # a stopReason would reach the model
 
     def test_other_prompts_pass_through(self):
-        for prompt in ("hello", "ccd proj", "ccd komutu nasıl çalışıyor?", "/gox proj",
-                       "Proj'a geç", "switch to proj"):
-            self.assertIsNone(self.hook(prompt), prompt)
-
-    def test_natural_switch_when_enabled(self):
-        self.cfg["natural_switch"] = True
-        self.save()
-        self.assertEqual(self.hook("Proj'a geç")["decision"], "block")
-        self.assertEqual(self.hook("switch to proj and run the tests")["decision"], "block")
-        for prompt in ("Proj geç demeden önce ne yapmalıyım?", "main'e geç", "Proj'a geç\nve"):
-            self.assertIsNone(self.hook(prompt), prompt)
+        for old_setting in (False, True):  # 0.3.6 had a "natural_switch" option; it is ignored
+            self.cfg["natural_switch"] = old_setting
+            self.save()
+            for prompt in ("hello", "ccd proj", "ccd komutu nasıl çalışıyor?", "/gox proj",
+                           "Proj'a geç", "switch to proj", "switch to proj and run the tests",
+                           "please /go proj", ""):
+                self.assertIsNone(self.hook(prompt), prompt)
 
 
 if __name__ == "__main__":

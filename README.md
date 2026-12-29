@@ -124,9 +124,9 @@ Name it, the way you would to a colleague:
 - "Compare how Alpha and Alpha.Tools read their settings."
 - "I'm starting a new WPF app. Which of my projects are closest to it?"
 
-Claude reads the project's files where they are. When you want to change something there,
-or work on it for longer, it opens the project in its own session instead, so the
-project's own settings, memory and history apply.
+Claude reads the project's files where they are. To change something there, or work on it
+for longer, ask Claude to open the project in its own session, or type `/go`: the project's
+own settings, memory and history then apply.
 
 ### `/go` in Claude Code
 
@@ -219,7 +219,8 @@ Each project gets one line, for example:
 ```
 
 - **Description:** the first sentence of the overview in the project's `CLAUDE.md`; failing
-  that, a project note from Claude Code's auto memory, then the README.
+  that, the README, then another `.md` file in the project's top folder. One sentence in
+  `CLAUDE.md` that says what the project is gives the best result.
 - **Stack:** worked out from project files (`.csproj`, `package.json`, `pyproject.toml` and
   others) and from keywords in `CLAUDE.md`.
 - **`last`:** the date of the last Claude Code session there. Claude Code deletes old
@@ -240,7 +241,7 @@ lines after that cost about 20 tokens each.
 ## Where projects come from
 
 - **The folders you have opened in Claude Code**, in each account: Claude Code's own project
-  list, and the session folders when that list has no path.
+  list.
 - **A drive scan**, if you keep it on: all drives on Windows, your home folder on macOS and
   Linux. It looks for folders with a `CLAUDE.md` and skips system folders, dependencies and
   build output.
@@ -252,20 +253,20 @@ system folders are never indexed.
 
 When a project you expect is not there, the refresh summary tells you why: *skipped* (no
 project file), *excluded* (it matches one of your exclude patterns) or *unassigned* (found
-only by the scan, and no rule matches). `/omnidex:setup` can add a folder anyway, and
-`/omnidex:doctor` shows what the tool sees.
+only by the scan, and no rule matches). It also counts *session folders without a path*: sessions
+of folders that are no longer in Claude Code's list. `/omnidex:setup` can add a folder
+anyway, and `/omnidex:doctor` shows what the tool sees.
 
 ## Privacy and safety
 
-omnidex reads your projects and never changes them: the first lines of `CLAUDE.md`, the
-README, and project files such as `.csproj` or `package.json`. From Claude Code's own
-folders it reads the project list, file dates, and auto-memory notes marked as project
-notes. To tell your accounts apart it reads each account's type and its account and
-organization IDs; it uses them while the command runs, never writes them anywhere, and
-never reads your e-mail address. For a folder missing from the project list it reads the
-first `cwd` value of a session file, and `/omnidex:doctor`, which setup also runs first,
-looks through the first few lines of recent session files for the line naming the account,
-to spot a folder used by several accounts. It does not read your conversations.
+omnidex reads your projects and never changes them: the first lines of `CLAUDE.md`; if they
+give no description, the first lines of the README and then of up to three other `.md` files
+in the project's top folder; file names, and project files such as `.csproj` or
+`package.json`, for the stack. From Claude Code's own folders it reads the project list,
+folder names and file dates. To tell your accounts apart it reads each account's type and
+its account and organization IDs; it uses them while the command runs, never writes them
+anywhere, and never reads your e-mail address. It never opens a session file, your chat
+history or Claude's memory.
 
 It writes only the following, and asks before it touches your own files:
 
@@ -335,7 +336,7 @@ version on the machine, so nothing breaks while you update one account at a time
 
 ## Status
 
-Version 0.3. Built and tested on Windows 11, including a fresh install from GitHub on a
+Version 0.4. Built and tested on Windows 11, including a fresh install from GitHub on a
 second machine with two accounts. The macOS and Linux paths are written but not yet tested
 on real machines; reports are welcome.
 

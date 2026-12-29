@@ -43,14 +43,12 @@ The commands above start it. It installs no packages and downloads nothing.
 - in each Claude Code config folder: the project list in `.claude.json`; the account type
   and the account and organization IDs from the same file, only to tell accounts apart
   (they are used while the command runs and never written anywhere; the e-mail address is
-  never read); file dates in `projects/`; the first `cwd` value of a session file, only for
-  a folder that `.claude.json` has no path for; auto-memory notes marked as project notes.
-  `/omnidex:doctor`, which setup also runs first, looks through the first few lines of
-  recent session files for the line naming the account, to spot a folder used by several
-  accounts. It never
-  reads what was said in a session.
-- in each project: the first lines of `CLAUDE.md`, the README, and project files such as
-  `.csproj` or `package.json` to work out the stack.
+  never read); folder names and file dates in `projects/`, and the date of
+  `history.jsonl`. It never opens a session file, your chat history or Claude's memory.
+- in each project: the first lines of `CLAUDE.md`; if they give no description, the first
+  lines of the README and then of up to three other `.md` files in the project's top
+  folder; file names, and project files such as `.csproj` or `package.json`, to work out
+  the stack.
 - optionally, folder names on your drives, to find folders with a `CLAUDE.md` that were
   never opened in Claude Code.
 

@@ -53,8 +53,5 @@ to, and never with `-Scope LocalMachine` or a policy looser than `RemoteSigned`.
 - All three reach every profile in the config at once: `/go` and `ccd` work in a profile
   even if the plugin itself is installed only in another one.
 - If the user declines the hook, `/go` still works, through the model: slower, a few tokens.
-- `setup --natural-switch on` also lets the hook answer one-line switches without a prefix
-  ("switch to Alpha", "Alpha'ya geç") when the word names exactly one project. It is off by
-  default, because a sentence that merely starts that way would open a tab.
 - `ccd`, `/go` and the index point at a copy of the script in the tool's data folder
   (`runtime/`), which the plugin refreshes itself; nothing breaks when the plugin updates.

@@ -33,9 +33,8 @@ have typed only the command, use the first display language on the `Language` li
    last use, project counts. If its `Language` line says there is no translation for the
    user's language, offer to write one (see **Languages**).
    - A folder marked `same account as` is a second folder of one account. Suggest leaving it out.
-   - A folder with the NOTE about `/login` switching holds projects of several accounts.
-     Explain that its projects are not tied to one account, so per-account indexes cannot
-     separate them.
+   - If the user switches accounts with `/login` inside one folder, its projects are not tied
+     to one account, so per-account indexes cannot separate them. The script cannot see this.
 2. Ask the user, in one message, with your suggestions:
    - which folders are profiles, and their labels (`team`, `pro`, …);
    - the mode: `separate` (default: every profile sees only its own projects), `single`
@@ -103,8 +102,8 @@ For another language, you write the translation, in this conversation:
 
 - The script only reads the user's projects. Never change files inside them.
 - `link` and `unlink` change the user's own `CLAUDE.md`: ask first, every time.
-- Do not open session transcripts (`*.jsonl`) yourself. The script reads only their file
-  times, and the first `cwd` value when `.claude.json` has no path for a folder.
+- Do not open session transcripts (`*.jsonl`) or auto-memory notes yourself. The script
+  opens neither; it looks only at the dates of session files.
 - Do not edit `project-index.md` between its markers; it is regenerated. Notes outside the
   markers are kept.
 - The config lives in the user's app-data folder (`%APPDATA%\claude-project-index\config.json`
