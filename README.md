@@ -73,8 +73,8 @@ All of it is one Python script that uses only the standard library and runs on y
 You need Claude Code and Python 3.9 or newer (`python` on Windows, `python3` on macOS and
 Linux). Nothing else.
 
-Tested on Windows 11. macOS and Linux are supported in the code but not yet tested on real
-machines (see *Status*).
+Used daily on Windows 11. On macOS and Linux the automated tests pass, but `ccd` and opening
+terminal tabs have not been tried by hand yet (see *Status*).
 
 In Claude Code:
 
@@ -343,8 +343,9 @@ version on the machine, so nothing breaks while you update one account at a time
 ## Status
 
 Version 0.4. Built and tested on Windows 11, including a fresh install from GitHub on a
-second machine with two accounts. The macOS and Linux paths are written but not yet tested
-on real machines; reports are welcome.
+second machine with two accounts. The automated tests run on Windows, macOS and Linux with
+every push. They do not open terminal tabs: on macOS and Linux that part, and `ccd` in bash
+and zsh, have not been tried by hand yet; reports are welcome.
 
 ## Development
 
