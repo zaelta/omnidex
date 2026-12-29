@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-24.04]  # Ubuntu 26.04 has no Python 3.9
+        # Ubuntu 26.04 has no Python 3.9; GitHub often has no free arm64 Mac
+        os: [windows-latest, macos-26-intel, ubuntu-24.04]
         python: ["3.9", "3.14"]  # the oldest version the README promises, and a current one
     steps:
       - uses: actions/checkout@v7
