@@ -219,8 +219,10 @@ Each project gets one line, for example:
 ```
 
 - **Description:** the first sentence of the overview in the project's `CLAUDE.md`; failing
-  that, the README, then another `.md` file in the project's top folder. One sentence in
-  `CLAUDE.md` that says what the project is gives the best result.
+  that, the README, the `description` in a project file (`package.json`, `pyproject.toml`,
+  `Cargo.toml`, `composer.json`, `pubspec.yaml`, `.csproj`), then another `.md` file in the
+  project's top folder. Text that a project generator left in a README is skipped. One
+  sentence in `CLAUDE.md` that says what the project is gives the best result.
 - **Stack:** worked out from project files (`.csproj`, `package.json`, `pyproject.toml` and
   others) and from keywords in `CLAUDE.md`.
 - **`last`:** the date of the last Claude Code session there. Claude Code deletes old
@@ -253,16 +255,17 @@ system folders are never indexed.
 
 When a project you expect is not there, the refresh summary tells you why: *skipped* (no
 project file), *excluded* (it matches one of your exclude patterns) or *unassigned* (found
-only by the scan, and no rule matches). It also counts *session folders without a path*: sessions
-of folders that are no longer in Claude Code's list. `/omnidex:setup` can add a folder
-anyway, and `/omnidex:doctor` shows what the tool sees.
+only by the scan, and no rule matches). It also names the projects that have no description,
+and counts *session folders without a path*: sessions of folders that are no longer in
+Claude Code's list. `/omnidex:setup` can add a folder anyway, and `/omnidex:doctor` shows
+what the tool sees.
 
 ## Privacy and safety
 
 omnidex reads your projects and never changes them: the first lines of `CLAUDE.md`; if they
 give no description, the first lines of the README and then of up to three other `.md` files
 in the project's top folder; file names, and project files such as `.csproj` or
-`package.json`, for the stack. From Claude Code's own folders it reads the project list,
+`package.json`, for the stack and a description. From Claude Code's own folders it reads the project list,
 folder names and file dates. To tell your accounts apart it reads each account's type and
 its account and organization IDs; it uses them while the command runs, never writes them
 anywhere, and never reads your e-mail address. It never opens a session file, your chat
@@ -323,6 +326,9 @@ version on the machine, so nothing breaks while you update one account at a time
   linked into your `CLAUDE.md`.
 - **A new project is missing.** Run `/omnidex:refresh` and read its summary (see *Where
   projects come from*).
+- **A project has no description.** `/omnidex:refresh` names such projects. Claude still finds
+  them by name; to give one a description, write a sentence about it in its README or
+  `CLAUDE.md` and refresh. omnidex does not write into your projects.
 - **A folder that is not a project shows up,** such as an install folder you once opened
   Claude Code in. Leave it out with `/omnidex:setup`.
 

@@ -81,6 +81,7 @@
     "scan_off": "Disk scan: off · {n} unregistered projects found",
     "indexed": "Indexed: {n} projects · new {new} · changed {changed} · unchanged {unchanged} · missing {missing}",
     "missing_line": "MISSING  {path} (since {since})",
+    "no_desc": "No description ({n}). One sentence in the project's README or CLAUDE.md is enough:",
     "skipped": "Skipped, no project marker ({n}):",
     "excluded": "Excluded ({n}):",
     "unassigned": "Unassigned, no rule matches; not indexed ({n}):",

@@ -47,8 +47,8 @@ The commands above start it. It installs no packages and downloads nothing.
   `history.jsonl`. It never opens a session file, your chat history or Claude's memory.
 - in each project: the first lines of `CLAUDE.md`; if they give no description, the first
   lines of the README and then of up to three other `.md` files in the project's top
-  folder; file names, and project files such as `.csproj` or `package.json`, to work out
-  the stack.
+  folder; file names, and project files such as `.csproj` or `package.json`, for the stack
+  and a description.
 - optionally, folder names on your drives, to find folders with a `CLAUDE.md` that were
   never opened in Claude Code.
 

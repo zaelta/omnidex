@@ -119,6 +119,21 @@ BOILERPLATE_RX = re.compile(
     r"bu dosya claude|claude code'a rehberlik|claude code için rehber",
     re.IGNORECASE,
 )
+# What project generators leave in a README; nothing from such a line on describes the project.
+TEMPLATE_RX = re.compile(
+    r"bootstrapped with .{0,3}create[- ]|getting started with create react app|"
+    r"^#.*\+ vite\s*$|^this template (provides|should help)|"
+    r"^this project was generated (with|using) .{0,3}angular|"
+    r"^a new flutter project|^#+ about laravel\s*$",
+    re.IGNORECASE,
+)
+# The description a generator puts into package.json, pyproject.toml and the like.
+TEMPLATE_DESC_RX = re.compile(
+    r"(a new flutter project|add your description here|package description|a tauri app|"
+    r"(a minimal|an|my) electron app(lication)?( with .*| description)?|"
+    r"the (skeleton application for the )?laravel framework)\.?",
+    re.IGNORECASE,
+)
 OVERVIEW_RX = re.compile(
     r"^(project )?(overview|about|summary|introduction|purpose|description|what is)|"
     r"^(proje(nin)? )?(genel bakış|hakkında|özet|amaç|açıklama|tanım|nedir)",
@@ -722,7 +737,56 @@ def without_code(lines: list[str]) -> list[str]:
     return kept
 
 
+def before_template(lines: list[str]) -> list[str]:
+    for i, line in enumerate(lines):
+        if TEMPLATE_RX.search(line.strip()):
+            return lines[:i]
+    return lines
+
+
+def manifest_files(root: Path) -> list[Path]:
+    """Project files that can hold a one-line description."""
+    names = ("package.json", "pyproject.toml", "Cargo.toml", "composer.json", "pubspec.yaml")
+    found = [root / n for n in names if (root / n).is_file()]
+    for pattern in ("*.csproj", "*/*.csproj"):  # often one level below the solution
+        try:
+            found += sorted(root.glob(pattern))[:10]
+        except OSError:
+            pass
+    return found
+
+
+def manifest_description(path: Path) -> str:
+    """The description field of a project file, or "" when it is missing or a template's."""
+    text = ""
+    if path.suffix == ".json":
+        text = (load_json(path) or {}).get("description")
+    else:
+        try:
+            raw = path.read_text(encoding="utf-8-sig", errors="replace")[:200_000]
+        except OSError:
+            return ""
+        if path.suffix == ".toml":  # tomllib needs Python 3.11
+            part = re.search(r"^\[(?:project|package|tool\.poetry)\][ \t]*\n(.*?)(?=^\[|\Z)",
+                             raw, re.M | re.S)
+            m = part and re.search(r"^description\s*=\s*(?:\"((?:[^\"\\\n]|\\.)*)\"|'([^'\n]*)')",
+                                   part.group(1), re.M)
+            text = (m.group(1) or m.group(2) or "").replace('\\"', '"') if m else ""
+        elif path.suffix == ".yaml":
+            m = re.search(r"^description:[ \t]*(?:[>|][-+]?[ \t]*\n((?:[ \t]+.*\n?)+)|(.+))",
+                          raw, re.M)
+            text = (m.group(1) or m.group(2)).strip().strip("\"'") if m else ""
+        else:
+            m = re.search(r"<Description>([^<]+)</Description>", raw)
+            text = html.unescape(m.group(1)) if m else ""
+    desc = first_sentence(text) if isinstance(text, str) else ""
+    if len(desc) < 8 or is_secret(desc) or TEMPLATE_DESC_RX.fullmatch(desc):
+        return ""
+    return desc
+
+
 def doc_description(root: Path) -> tuple[str, Path | None]:
+    """README first, then a project file's own description, then other notes."""
     cands = []
     for n in ("README.md", "readme.md", "Readme.md", "README.txt", "README"):
         if (root / n).is_file():
@@ -736,9 +800,12 @@ def doc_description(root: Path) -> tuple[str, Path | None]:
         others = []
     others.sort(key=lambda p: (0 if re.search(r"architect|overview|design|mimari",
                                                p.name, re.I) else 1, p.name))
-    cands += others[:3]
+    cands += manifest_files(root) + others[:3]
     for c in cands:
-        _, desc, _ = md_title_and_desc(read_head(c, 80))
+        if c.suffix in (".json", ".toml", ".yaml", ".csproj"):
+            desc = manifest_description(c)
+        else:
+            _, desc, _ = md_title_and_desc(before_template(read_head(c, 80)))
         if desc:
             return desc, c
     return "", None
@@ -875,8 +942,10 @@ def fingerprint(root: Path, claude_md: Path | None, salt: str = "") -> str:
     parts = [salt, str(safe_stat(root))]
     if claude_md:
         parts.append(str(claude_md) + str(safe_stat(claude_md)))
-    for n in ("README.md", "readme.md", "package.json"):
+    for n in ("README.md", "readme.md"):
         parts.append(str(safe_stat(root / n)))
+    for p in manifest_files(root):
+        parts.append(p.name + str(safe_stat(p)))
     try:
         for e in sorted(os.scandir(root), key=lambda e: e.name):
             low = e.name.casefold()
@@ -937,6 +1006,7 @@ def extract(key: str, entry: dict, cfg: dict, cache: dict,
         desc, doc = doc_description(root)
         if desc and doc:
             source = doc.name
+        if desc and doc and doc.suffix in (".md", ".txt", ""):
             kw_text += "\n" + "\n".join(without_code(read_head(doc, 60)))
     if desc and is_secret(desc):
         desc, source = "", ""
@@ -1647,6 +1717,10 @@ def build(cfg: dict, data_dir: Path, out_dir: Path | None, only: str | None,
            missing=len(missing)))
     for m in missing:
         out("  " + tx(S, "missing_line", path=m["path"], since=m["missing_since"]))
+    bare = [i["name"] for i in items if not i.get("description") and not i.get("missing")]
+    if bare:
+        out(tx(S, "no_desc", n=len(bare)))
+        out("  " + ", ".join(bare[:10]) + (" …" if len(bare) > 10 else ""))
     if skipped:
         out(tx(S, "skipped", n=len(skipped)))
         for p in skipped:
@@ -1951,6 +2025,7 @@ def launcher_rows(cfg: dict, data_dir: Path, restrict: bool) -> list[dict]:
     """Projects from state.json. With restrict, only the current profile's: Claude reads
     this output, and in separate mode one profile must not see another's projects."""
     state = load_json(data_dir / "state.json") or {}
+    drop_memory_text(state)  # after an update, before the first refresh
     labels = [p["label"] for p in enabled_profiles(cfg)]
     if restrict:
         cur = current_profile(cfg)

@@ -208,6 +208,84 @@ class RefreshTests(unittest.TestCase):
         self.assertNotIn("remembered-text", self.sb.index())
         self.assertNotIn("remembered-text", f.read_text(encoding="utf-8"))
 
+    def test_memory_text_is_not_listed_before_the_first_refresh(self):
+        self.sb.run("refresh")
+        f = self.sb.data / "state.json"
+        state = json.loads(f.read_text(encoding="utf-8"))
+        for v in state["projects"].values():
+            v["info"].update(description="remembered-text", description_source="memory")
+        f.write_text(json.dumps(state), encoding="utf-8")
+        listed = self.sb.run("go", "-l")
+        self.assertIn("Alpha", listed)
+        self.assertNotIn("remembered-text", listed)
+
+    def test_project_file_description(self):
+        toml = '[build-system]\nrequires = ["x"]\n\n[{0}]\nname = "x"\ndescription = {1}\n'
+        cases = {
+            "Npm": ({"package.json": '{"description": "Storefront for a bakery"}'},
+                    "Storefront for a bakery"),
+            "Py": ({"pyproject.toml": toml.format("project", '"Renames \\"old\\" photos"')},
+                   'Renames "old" photos'),
+            "Poetry": ({"pyproject.toml": toml.format("tool.poetry", "'Sorts the mail'")},
+                       "Sorts the mail"),
+            "Rusty": ({"Cargo.toml": toml.format("package", '"Counts words quickly"')},
+                      "Counts words quickly"),
+            "Dart": ({"pubspec.yaml": "name: x\ndescription: >-\n  Tracks bus\n  arrivals\nversion: 1\n"},
+                     "Tracks bus arrivals"),
+            "Net": ({"Net.sln": "", "Net/Net.csproj": "<Project><PropertyGroup><Description>"
+                     "Cuts &amp; joins clips</Description></PropertyGroup></Project>"},
+                    "Cuts & joins clips"),
+            "Both": ({"package.json": '{"description": "From the project file"}',
+                      "README.md": "# Both\n\nThis sentence of the README says what it is.\n"},
+                     "This sentence of the README says what it is."),
+            "Note": ({"package.json": '{"description": "From the project file"}',
+                      "TODO.md": "Remember to fix the login button before the next release.\n"},
+                     "From the project file"),
+            "Broken": ({"package.json": '{"description": ["not", "text"]}'}, ""),
+            "Mail": ({"package.json": '{"description": "Mail for me@example.com only"}'},
+                     "Mail for [email] only"),
+        }
+        for name, (files, _) in cases.items():
+            self.sb.project(name, files)
+        self.sb.save()
+        self.sb.run("refresh")
+        found = {v["info"]["name"]: v["info"]["description"] for v in self.sb.state().values()}
+        for name, (_, want) in cases.items():
+            self.assertEqual(found[name], want, name)
+        (self.sb.proj / "Net" / "Net" / "Net.csproj").write_text(
+            "<Project><Description>Plays clips backwards</Description></Project>",
+            encoding="utf-8")
+        self.sb.run("refresh")
+        self.assertIn("Plays clips backwards", self.sb.index())
+
+    def test_generator_text_is_not_a_description(self):
+        def desc(readme):
+            return pi.md_title_and_desc(pi.before_template(readme.splitlines()))[1]
+        for readme in (
+                "This is a [Next.js](https://nextjs.org) project bootstrapped with "
+                "[`create-next-app`](https://x).\n\n## Getting Started\n\nOpen the page in your "
+                "browser to see the result of it.\n",
+                "# Getting Started with Create React App\n\nThis project was bootstrapped with "
+                "[Create React App](https://x).\n",
+                "# React + TypeScript + Vite\n\nThis template provides a minimal setup to get "
+                "React working in Vite.\n",
+                "# shop\n\nThis project was generated using [Angular CLI](https://x) version 19.\n",
+                "# shop\n\nA new Flutter project.\n\n## Getting Started\n\nThis project is a "
+                "starting point for a Flutter application.\n"):
+            self.assertEqual(desc(readme), "", readme)
+        self.assertEqual(desc("# Shop\n\nThe storefront of a small bakery, with a stock list.\n\n"
+                              "This project was bootstrapped with [Create React App](x).\n"),
+                         "The storefront of a small bakery, with a stock list.")
+        for text in ("A new Flutter project.", "Add your description here", "A Tauri App",
+                     "An Electron application with React and TypeScript"):
+            self.assertTrue(pi.TEMPLATE_DESC_RX.fullmatch(text), text)
+
+    def test_summary_names_projects_without_a_description(self):
+        self.assertNotIn("No description", self.sb.run("refresh"))
+        self.sb.project("Bare", {"package.json": "{}"})
+        self.sb.save()
+        self.assertRegex(self.sb.run("refresh"), r"No description \(1\).*\n  Bare\n")
+
     def test_sessions_and_memory_are_never_opened(self):
         self.memory_note(self.alpha, "a note")
         self.sb.session(self.alpha, 5)
@@ -438,6 +516,23 @@ class InstallTests(unittest.TestCase):
         fresh.save()
         fresh.run("refresh", "--out-dir", str(fresh.root / "prev"))
         self.assertEqual(sorted(p.name for p in fresh.data.iterdir()), ["config.json"])
+
+    def test_no_command_changes_a_project(self):
+        def snapshot():
+            return {p.relative_to(self.sb.proj).as_posix():
+                    (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None)
+                    for p in self.sb.proj.rglob("*")}
+        self.sb.project("Bare", {"package.json": "{}", "src/a.js": "1\n", ".git/HEAD": "ref\n"})
+        self.sb.save()
+        before = snapshot()
+        shell = str(self.sb.home / "profile.ps1")
+        for args in (["doctor"], ["refresh"], ["refresh", "--full"], ["view", "--no-open"],
+                     ["link"], ["go-install"], ["hook-install"], ["go", "-l"],
+                     ["shell-install", "--shell", "powershell", "--file", shell],
+                     ["shell-uninstall", "--shell", "powershell", "--file", shell],
+                     ["hook-uninstall"], ["go-uninstall"], ["unlink"]):
+            self.assertNotIn("usage:", self.sb.run(*args), args)
+            self.assertEqual(snapshot(), before, args)
 
     def test_removal_leaves_nothing_of_ours(self):
         b = self.sb.home / ".claude-b"          # a profile with no CLAUDE.md, settings or skills

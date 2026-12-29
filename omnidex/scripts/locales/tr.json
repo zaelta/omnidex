@@ -81,6 +81,7 @@
     "scan_off": "Disk taraması: kapalı · {n} kayıtsız proje bulundu",
     "indexed": "İndekslenen: {n} proje · yeni {new} · değişen {changed} · aynı {unchanged} · kayıp {missing}",
     "missing_line": "KAYIP  {path} (ilk fark: {since})",
+    "no_desc": "Açıklaması olmayan ({n}). Projenin README veya CLAUDE.md dosyasında bir cümle yeter:",
     "skipped": "Atlanan, proje dosyası yok ({n}):",
     "excluded": "Dışlanan ({n}):",
     "unassigned": "Atanmamış, hiçbir kurala uymuyor; indekse girmedi ({n}):",

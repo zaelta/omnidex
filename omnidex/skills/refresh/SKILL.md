@@ -22,7 +22,8 @@ If the script answers that there is no config, this is a first run: read
 `${CLAUDE_SKILL_DIR}/../setup/SKILL.md` and follow its **First run** steps.
 
 Tell the user the result in their language, briefly: how many projects, which are new,
-which are missing, which folders were skipped or left unassigned, which files were written.
+which are missing, which have no description, which folders were skipped or left unassigned,
+which files were written.
 Their language is the one they write in; when they have typed only the command, it is the
 language of the script's summary, which follows their display language.
 
